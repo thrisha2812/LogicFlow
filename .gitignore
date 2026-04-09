@@ -1,0 +1,3 @@
+logs.txt
+*.bak
+__pycache__/

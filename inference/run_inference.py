@@ -1,6 +1,10 @@
 import ollama
 import re
 
+
+# ==============================
+# GENERATE FIX FROM AI
+# ==============================
 def generate_fix(prompt):
     response = ollama.chat(
         model="codellama:7b",
@@ -8,6 +12,10 @@ def generate_fix(prompt):
     )
     return response["message"]["content"]
 
+
+# ==============================
+# CLEAN AI OUTPUT
+# ==============================
 def clean_code(ai_text):
     code_blocks = re.findall(r"```(?:python)?(.*?)```", ai_text, re.DOTALL)
     if code_blocks:
@@ -25,6 +33,10 @@ def clean_code(ai_text):
 
     return "\n".join(cleaned).strip()
 
+
+# ==============================
+# MAIN AI FUNCTION
+# ==============================
 def run_inference(code, error):
     fixes = []
 
@@ -38,8 +50,10 @@ Error:
 {error}
 
 STRICT RULES:
-- Fix the bug correctly
-- Do not change unrelated code
+- Fix ONLY the bug
+- Do NOT rewrite entire code
+- Preserve function name and structure
+- Ensure output matches expected test case
 - Return ONLY valid Python code
 """
 
