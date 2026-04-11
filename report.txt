@@ -1,0 +1,18 @@
+=== TREE-SITTER EXTRACTION REPORT ===
+
+Detected Function: include
+Error Line: 5
+Function Range: 2 to 13
+
+Context Lines Before: 1 (Max available from root)
+Context Lines After: 1 (Max available from root)
+
+Function Correct: NO
+Line Accuracy: NO
+Context Valid: NO
+Formatting Preserved: YES
+
+FINAL VERDICT: FAIL
+
+Notes:
+Due to the syntax error `include<stdio.h>` missing its `#` directive alongside the missing semicolon, tree-sitter completely failed to map the individual function blocks correctly resulting in corrupted AST bounds. Fallback triggered the entire `translation_unit` (document) to be returned globally. The first identifier encountered under the root was `include`, improperly flagging as the targeted scope.
