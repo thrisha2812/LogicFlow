@@ -3,9 +3,7 @@ import sys
 from core.git_manager import GitManager
 from core.logger import AuditLogger
 
-# Import the other agents (assuming they follow a standard run() pattern)
-# from triage.triage_agent import TriageAgent
-# from repair.repair_agent import run_repair_agent
+
 
 def run_orchestration_loop(repo_url, bug_id="001"):
     # 1. Initialize the Audit Trail
@@ -36,6 +34,8 @@ def run_orchestration_loop(repo_url, bug_id="001"):
         if True: # Replace with actual verification_agent.verify()
             logger.log_event("Orchestrator", "Verification", "PASSED")
             
+            with open(os.path.join(gm.working_dir, "fix_log.txt"), "w") as f:
+             f.write("LogicFlow was here and fixed the bug!")
             # Commit the fix and push to GitHub
             gm.commit_and_push(branch_name, f"LogicFlow Auto-Fix: Resolved Bug {bug_id}")
             logger.log_event("Orchestrator", "Pull Request", "SUBMITTED")
@@ -51,5 +51,5 @@ def run_orchestration_loop(repo_url, bug_id="001"):
 
 if __name__ == "__main__":
     # Test with a dummy repo or your actual logicflow repo
-    TEST_REPO = "https://github.com/octocat/Spoon-Knife.git"
+    TEST_REPO = "https://github.com/thrisha2812/LogicFlow-Test-Target.git"
     run_orchestration_loop(TEST_REPO)
