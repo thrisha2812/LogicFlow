@@ -1,15 +1,21 @@
 import os
 
-# Base paths
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-WORKSPACE = os.path.join(os.path.dirname(BASE_DIR), "temp_work")
+# Project Identifiers
+PROJECT_NAME = "LogicFlow"
+MAX_REPAIR_ATTEMPTS = 3
 
-# AI Settings (Member 3)
-OLLAMA_URL = "http://localhost:11434"
+# Local Paths
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+WORKSPACE_DIR = os.path.join(os.path.dirname(BASE_DIR), "temp_work")
+LOG_DIR = os.path.join(BASE_DIR, "logs", "audit")
+
+# Member 3: AI Specialist Settings
+OLLAMA_ENDPOINT = "http://localhost:11434/api/generate"
 MODEL_NAME = "deepseek-coder-v2-lite"
 
-# Docker Settings (Member 4)
-DOCKER_IMAGE = "logicflow-test-env"
+# Member 4: DevOps/QA Settings
+DOCKER_IMAGE = "logicflow-sandbox:latest"
+TEST_COMMAND = "pytest"
 
-# Audit Settings (Your Role)
-LOG_DIR = os.path.join(BASE_DIR, "logs", "audit")
+# GitHub Configuration
+GITHUB_ORG = "thrisha2812"

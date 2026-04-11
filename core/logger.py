@@ -3,41 +3,50 @@ import os
 from datetime import datetime
 
 class AuditLogger:
-    def __init__(self, log_name="pipeline_audit"):
-        # Find the project root and ensure the logs directory exists
-        self.base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        self.log_dir = os.path.join(self.base_dir, "logs", "audit")
+    def __init__(self, log_name="pipeline_log"):
+        self.log_name = log_name  # Ensure this is saved!
+        self.session_start = datetime.now().isoformat()
+        
+        # Define paths
+        current_dir = os.path.dirname(os.path.abspath(__file__))
+        project_root = os.path.dirname(current_dir)
+        self.log_dir = os.path.join(project_root, "logs", "audit")
         os.makedirs(self.log_dir, exist_ok=True)
         
-        # Create a unique filename for this specific run
-        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-        self.log_file = os.path.join(self.log_dir, f"{log_name}_{timestamp}.json")
+        self.log_file = os.path.join(self.log_dir, f"{log_name}.json")
         
-        # Initialize the data structure
+        # Initial data structure
         self.audit_data = {
-            "session_id": timestamp,
+            "session_id": log_name,
+            "session_start": self.session_start,
             "events": []
         }
 
-    def log_event(self, agent_name, action, status, metadata=None):
-        """Records an event in the audit trail."""
+    def log_event(self, agent, event_type, status, metadata=None):
         event = {
             "timestamp": datetime.now().isoformat(),
-            "agent": agent_name,
-            "action": action,
+            "agent": agent,
+            "event": event_type,
             "status": status,
-            "details": metadata or {}
+            "metadata": metadata or {}
         }
         self.audit_data["events"].append(event)
-        self.save()
-        print(f"[*] [LOG] {agent_name}: {action} -> {status}")
+        self.save_log()
+        print(f"[*] [LOG] {agent}: {event_type} -> {status}")
 
-    def save(self):
-        """Saves the current audit data to the JSON file."""
+    def save_log(self):
         with open(self.log_file, "w") as f:
             json.dump(self.audit_data, f, indent=4)
 
-# Example usage for testing
-if __name__ == "__main__":
-    logger = AuditLogger()
-    logger.log_event("Orchestrator", "Session Start", "SUCCESS")
+    def generate_pipeline_summary(self, final_outcome):
+        """Generates the high-level summary file for metrics."""
+        summary = {
+            "run_id": self.log_name, # This will work now!
+            "outcome": final_outcome,
+            "total_steps": len(self.audit_data["events"]),
+            "timestamp": datetime.now().isoformat()
+        }
+        summary_path = self.log_file.replace(".json", "_summary.json")
+        with open(summary_path, "w") as f:
+            json.dump(summary, f, indent=4)
+        print(f"[*] [SUMMARY] Pipeline report generated: {summary_path}")

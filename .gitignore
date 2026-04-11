@@ -1,5 +1,6 @@
 venv/
 __pycache__/
 *.pyc
+temp_work/
 .pytest_cache/
 logs/audit/*.json

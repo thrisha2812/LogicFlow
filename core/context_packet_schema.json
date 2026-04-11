@@ -1,0 +1,17 @@
+{
+  "error_localization": {
+    "file_path": "src/app.py",
+    "line_number": 42,
+    "function_name": "calculate_total"
+  },
+  "structural_context": {
+    "ast_type": "BinOp",
+    "parent_node": "Return",
+    "code_snippet": "return a + b / 0",
+    "local_variables": ["a", "b"]
+  },
+  "semantic_analysis": {
+    "cfg_path": "main -> calculate_total -> crash",
+    "related_dependencies": ["math_utils.py"]
+  }
+}

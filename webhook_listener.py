@@ -1,38 +1,13 @@
 from fastapi import FastAPI, Request, BackgroundTasks
 import uvicorn
 import os
-# Importing the main function we built in main.py
 from main import run_orchestration_loop 
 from core.logger import AuditLogger
-from core.git_manager import GitManager
 
 app = FastAPI()
 
 # Initialize the logger for the listener session
 logger = AuditLogger(log_name="live_webhook_monitor")
-
-def start_pipeline_orchestration(repo_url, project_name):
-    """
-    This is the Orchestrator's Main Loop triggered by the Webhook.
-    It handles the logging and handoff to the core logic.
-    """
-    logger.log_event("Orchestrator", "Pipeline Triggered via Webhook", "START")
-    
-    try:
-        # 1. Setup Git through the GitManager
-        gm = GitManager(repo_url, project_name)
-        gm.setup_workspace(logger)
-        
-        # 2. Call the Main Orchestration Loop from main.py
-        # We pass the repo_url to main.py to start the actual repair agents
-        run_orchestration_loop(repo_url)
-        
-        logger.log_event("Orchestrator", "Webhook-Initiated Pipeline", "SUCCESS")
-        print(f"\n[***] PIPELINE COMPLETE for {project_name}")
-        
-    except Exception as e:
-        logger.log_event("Orchestrator", "Pipeline Failure", "ERROR", {"msg": str(e)})
-        print(f"[!] Webhook Pipeline Error: {e}")
 
 @app.post("/github-webhook")
 async def handle_webhook(request: Request, background_tasks: BackgroundTasks):
@@ -40,29 +15,42 @@ async def handle_webhook(request: Request, background_tasks: BackgroundTasks):
     try:
         payload = await request.json()
         
-        # Check if the payload is a 'workflow_run' and if it failed
+        # 1. Extract metadata from GitHub Payload
+        action = payload.get("action")
         workflow_run = payload.get("workflow_run", {})
         conclusion = workflow_run.get("conclusion")
-        action = payload.get("action")
+        
+        # 2. Extract specific error info for the agents
+        repo_url = payload.get("repository", {}).get("clone_url")
+        repo_name = payload.get("repository", {}).get("name")
+        error_summary = workflow_run.get("display_title", "Unknown Build Failure")
+        run_id = str(workflow_run.get("id", "001"))
 
-        # GitHub sends 'completed' when the run finishes
+        # 3. Check if we should trigger the pipeline
         if action == "completed" and conclusion == "failure":
-            repo_url = payload['repository']['clone_url']
-            repo_name = payload['repository']['name']
+            logger.log_event("Webhook", "Failure Detected", "SUCCESS", {
+                "repo": repo_name,
+                "run_id": run_id,
+                "error": error_summary
+            })
             
-            logger.log_event("Webhook", "Failure Detected", "SUCCESS", {"repo": repo_name})
-            print(f"\n[!] ALERT: Build failure detected in {repo_name}. Triggering LogicFlow...")
+            print(f"\n[!] ALERT: Build failure in {repo_name} ({error_summary}).")
+            print(f"[*] Triggering LogicFlow Orchestration...")
             
-            # Start the fix in the background so GitHub doesn't time out (10s limit)
-            background_tasks.add_task(start_pipeline_orchestration, repo_url, repo_name)
+            # Pass the REAL data to the main orchestrator
+            background_tasks.add_task(run_orchestration_loop, repo_url, run_id, error_summary)
             
-            return {"status": "Repair sequence initiated", "repo": repo_name}
+            return {
+                "status": "Repair sequence initiated", 
+                "repo": repo_name, 
+                "error_detected": error_summary
+            }
         
         return {"status": "Ignored", "reason": "Build did not fail or action not completed"}
 
     except Exception as e:
         logger.log_event("Webhook", "Payload Error", "ERROR", {"msg": str(e)})
-        return {"status": "error", "message": "Failed to process webhook"}
+        return {"status": "error", "message": str(e)}
 
 if __name__ == "__main__":
     print("[*] LogicFlow Command Center Online.")
