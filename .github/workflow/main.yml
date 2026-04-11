@@ -1,0 +1,42 @@
+name: LogicFlow CI Trigger
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  test-and-trigger:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.10'
+
+      - name: Run Tests
+        id: run_tests
+        continue-on-error: true
+        run: |
+          # Replace this with your actual test command
+          python -m pytest tests/
+
+      - name: Notify LogicFlow Orchestrator
+        if: steps.run_tests.outcome == 'failure'
+        run: |
+          curl -X POST "http://your-server-ip:8000/github-webhook" \
+          -H "Content-Type: application/json" \
+          -d '{
+            "action": "completed",
+            "workflow_run": {
+              "conclusion": "failure"
+            },
+            "repository": {
+              "name": "${{ github.event.repository.name }}",
+              "clone_url": "${{ github.event.repository.clone_url }}"
+            }
+          }'
