@@ -1,0 +1,46 @@
+name: Auto Debug Pipeline
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  build_and_analyze:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v3
+
+      - name: Setup Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: "3.10"
+
+      - name: Install Tree-sitter Dependencies
+        run: |
+          pip install tree-sitter==0.21.0 \
+                      tree-sitter-python==0.21.0 \
+                      tree-sitter-c==0.21.0 \
+                      tree-sitter-cpp==0.21.0 \
+                      tree-sitter-java==0.21.0
+
+      - name: Build C Program
+        id: build_step
+        # 2> build.log captures GCC compilation errors
+        run: |
+          gcc data/samples/test.c -o test.out 2> build.log
+        continue-on-error: true
+
+      - name: Run Tree-sitter Analysis on Failure
+        if: steps.build_step.outcome == 'failure' || failure()
+        run: |
+          python extractor_runner.py build.log data/samples/test.c analysis_output.json
+
+      - name: Upload Output Artifact
+        if: always()
+        uses: actions/upload-artifact@v3
+        with:
+          name: analysis-result
+          path: analysis_output.json
