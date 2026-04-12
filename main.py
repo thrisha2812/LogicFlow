@@ -21,22 +21,29 @@ def run_orchestration_loop(repo_url, bug_id, error_msg):
 
         # --- THE SELF-HEALING REPAIR LOOP ---
         success = False
-        current_error = error_msg # This allows us to update the error if a test fails
+        current_error = error_msg 
 
         for attempt in range(1, MAX_REPAIR_ATTEMPTS + 1):
             print(f"\n[!] REPAIR ATTEMPT {attempt}/{MAX_REPAIR_ATTEMPTS}")
             logger.log_event("Orchestrator", f"Attempt {attempt}", "START")
 
             # Phase 1: Fault Localization (Member 2)
+            # This 'context' is the dictionary/LogicMap Member 2 returns
             context = logic_engineer.map_fault(gm.working_dir, current_error)
             
             # Phase 2: AI Repair (Member 3)
-            # Passing current_error so the AI knows exactly what it's trying to fix
             repair_suggestion = ai_specialist.generate_repair(context, current_error)
             
-            # (Optional) Log the suggestion to a file for tracking
-            with open(os.path.join(gm.working_dir, "fix_log.txt"), "a") as f:
-                f.write(f"\nAttempt {attempt} Suggestion: {repair_suggestion[:30]}...")
+            # --- FILE REWRITING (The "Hands") ---
+            # We must apply the fix to the file BEFORE verification
+            if context and "target_file" in context:
+                target_path = os.path.join(gm.working_dir, context["target_file"])
+                with open(target_path, "w") as f:
+                    f.write(repair_suggestion)
+                print(f"[*] Applied AI fix to {context['target_file']}")
+            else:
+                print("[!] Error: Member 2 did not provide a valid target_file.")
+                continue
 
             # Phase 3: Verification (Member 4)
             if qa_lead.verify_fix(gm.working_dir):
@@ -47,7 +54,7 @@ def run_orchestration_loop(repo_url, bug_id, error_msg):
             else:
                 print(f"[-] Attempt {attempt} FAILED verification. Re-analyzing...")
                 logger.log_event("Orchestrator", f"Attempt {attempt}", "FAILED")
-                # Future logic: update current_error with new test failure logs here
+                # In a real scenario, current_error would be updated with the new logs here
 
         # --- FINAL SUBMISSION ---
         if success:
@@ -62,11 +69,11 @@ def run_orchestration_loop(repo_url, bug_id, error_msg):
             logger.generate_pipeline_summary("FAILED_EXHAUSTED_RETRIES")
 
     except Exception as e:
-        logger.log_event("Orchestrator", "Critical Failure", "ERROR", {"error": str(e)})
+        if 'logger' in locals():
+            logger.log_event("Orchestrator", "Critical Failure", "ERROR", {"error": str(e)})
         print(f"\n[!] Orchestration Error: {e}")
 
 if __name__ == "__main__":
-    # Test with your target repo and a mock error message
     TEST_REPO = "https://github.com/thrisha2812/LogicFlow-Test-Target.git"
     MOCK_ID = "999"
     MOCK_ERROR = "AssertionError: Expected 200 but got 500 in auth_test.py"
